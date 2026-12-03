@@ -9,9 +9,9 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreSettings
 import com.google.firebase.firestore.PersistentCacheSettings
-import com.google.firebase.firestore.Query
 import com.google.firebase.storage.FirebaseStorage
 import com.sowad.noxstore.BuildConfig
+import com.sowad.noxstore.NoxStoreApplication
 import com.sowad.noxstore.data.model.AppReview
 import com.sowad.noxstore.data.model.NoxApp
 import kotlinx.coroutines.channels.awaitClose
@@ -22,7 +22,7 @@ import kotlinx.coroutines.tasks.await
 import java.util.UUID
 
 class StoreRepository(context: Context) {
-    val isFirebaseReady: Boolean = FirebaseApp.getApps(context).isNotEmpty()
+    val isFirebaseReady: Boolean = NoxStoreApplication.ensureFirebaseInitialized(context)
 
     private val firestore: FirebaseFirestore? by lazy {
         if (!isFirebaseReady) return@lazy null
@@ -33,11 +33,14 @@ class StoreRepository(context: Context) {
         } else {
             FirebaseFirestore.getInstance(app)
         }
-        instance.apply {
-            firestoreSettings = FirebaseFirestoreSettings.Builder()
+        try {
+            instance.firestoreSettings = FirebaseFirestoreSettings.Builder()
                 .setLocalCacheSettings(PersistentCacheSettings.newBuilder().build())
                 .build()
+        } catch (_: IllegalStateException) {
+            // Settings already applied for this Firestore instance
         }
+        instance
     }
 
     private val auth: FirebaseAuth? by lazy {
@@ -46,6 +49,14 @@ class StoreRepository(context: Context) {
 
     private val storage: FirebaseStorage? by lazy {
         if (!isFirebaseReady) null else FirebaseStorage.getInstance()
+    }
+
+    private fun resolveAssetUrl(raw: String): String {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return ""
+        if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) return trimmed
+        val base = BuildConfig.STORE_BASE_URL.trimEnd('/')
+        return if (base.isNotEmpty() && trimmed.startsWith("/")) "$base$trimmed" else trimmed
     }
 
     fun currentUser(): FirebaseUser? = auth?.currentUser
@@ -85,8 +96,11 @@ class StoreRepository(context: Context) {
                             summary = data["summary"] as? String ?: "",
                             description = data["description"] as? String ?: "",
                             category = data["category"] as? String ?: "Tools",
-                            iconAssetUrl = data["iconAssetUrl"] as? String ?: "",
-                            screenshotUrls = (data["screenshotUrls"] as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
+                            iconAssetUrl = resolveAssetUrl(data["iconAssetUrl"] as? String ?: ""),
+                            screenshotUrls = (data["screenshotUrls"] as? List<*>)
+                                ?.filterIsInstance<String>()
+                                ?.map(::resolveAssetUrl)
+                                ?: emptyList(),
                             latestVersionName = data["latestVersionName"] as? String ?: "1.0.0",
                             latestVersionCode = (data["latestVersionCode"] as? Number)?.toLong() ?: 1L,
                             apkFileId = data["apkFileId"] as? String ?: "",
@@ -117,10 +131,9 @@ class StoreRepository(context: Context) {
                 .document(appId)
                 .collection("reviews")
                 .whereEqualTo("visible", true)
-                .orderBy("updatedAt", Query.Direction.DESCENDING)
                 .addSnapshotListener { snapshot, error ->
                     if (error != null) {
-                        close(error)
+                        trySend(emptyList())
                         return@addSnapshotListener
                     }
                     val list = snapshot?.documents?.mapNotNull { doc ->
@@ -134,7 +147,7 @@ class StoreRepository(context: Context) {
                             comment = data["comment"] as? String ?: "",
                             updatedAtMillis = (data["updatedAt"] as? Timestamp)?.toDate()?.time ?: 0L
                         )
-                    }.orEmpty()
+                    }.orEmpty().sortedByDescending { it.updatedAtMillis }
                     trySend(list)
                 }
             awaitClose { listener.remove() }

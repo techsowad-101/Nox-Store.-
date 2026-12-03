@@ -698,7 +698,7 @@ private fun ProfileScreen(
 
         if (!isFirebaseReady) {
             Text(
-                "Firebase is not configured in this build yet. Add google-services.json before signing in.",
+                "Firebase is not configured in this build yet.",
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall
             )

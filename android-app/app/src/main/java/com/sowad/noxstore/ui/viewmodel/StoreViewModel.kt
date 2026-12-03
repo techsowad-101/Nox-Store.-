@@ -116,7 +116,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     init {
         if (!repository.isFirebaseReady) {
             _loading.value = false
-            _error.value = "Firebase configuration (google-services.json) is required to load live apps."
+            _error.value = "Firebase configuration is required to load live apps."
         } else {
             viewModelScope.launch {
                 try {

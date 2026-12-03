@@ -1,3 +1,4 @@
+import groovy.json.JsonSlurper
 import java.io.File
 
 plugins {
@@ -9,7 +10,30 @@ plugins {
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
 } else {
-    logger.warn("NOX STORE: app/google-services.json not found. Building without google-services resource generation.")
+    logger.info("NOX STORE: app/google-services.json not found. Using firebase-applet-config.json / BuildConfig Firebase initialization.")
+}
+
+val appletConfigFile = rootProject.file("../firebase-applet-config.json")
+@Suppress("UNCHECKED_CAST")
+val appletConfig: Map<String, Any?> = if (appletConfigFile.exists()) {
+    try {
+        JsonSlurper().parse(appletConfigFile) as? Map<String, Any?> ?: emptyMap()
+    } catch (_: Exception) {
+        emptyMap()
+    }
+} else {
+    emptyMap()
+}
+
+fun resolveFirebaseSetting(envKey: String, jsonKey: String, fallback: String = ""): String {
+    val envVal = System.getenv(envKey)?.trim()
+    if (!envVal.isNullOrEmpty()) return envVal
+    val jsonVal = appletConfig[jsonKey]?.toString()?.trim()
+    return if (!jsonVal.isNullOrEmpty() && jsonVal != "remixed-project-id") jsonVal else fallback
+}
+
+fun escapeBuildConfigString(value: String): String {
+    return value.replace("\\", "\\\\").replace("\"", "\\\"")
 }
 
 android {
@@ -24,8 +48,26 @@ android {
         versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "STORE_BASE_URL", "\"${System.getenv("NOX_STORE_BASE_URL") ?: ""}\"")
-        buildConfigField("String", "FIRESTORE_DATABASE_ID", "\"${System.getenv("NOX_FIRESTORE_DATABASE_ID") ?: "ai-studio-85c5474c-2ec5-4f3c-84ec-53fae900b56c"}\"")
+
+        val storeBaseUrl = System.getenv("NOX_STORE_BASE_URL")?.trim() ?: ""
+        val fbProjectId = resolveFirebaseSetting("NOX_FIREBASE_PROJECT_ID", "projectId")
+        val fbAppId = resolveFirebaseSetting("NOX_FIREBASE_APP_ID", "appId")
+        val fbApiKey = resolveFirebaseSetting("NOX_FIREBASE_API_KEY", "apiKey")
+        val fbStorageBucket = resolveFirebaseSetting("NOX_FIREBASE_STORAGE_BUCKET", "storageBucket")
+        val fbSenderId = resolveFirebaseSetting("NOX_FIREBASE_MESSAGING_SENDER_ID", "messagingSenderId")
+        val fbDatabaseId = resolveFirebaseSetting(
+            "NOX_FIRESTORE_DATABASE_ID",
+            "firestoreDatabaseId",
+            "ai-studio-85c5474c-2ec5-4f3c-84ec-53fae900b56c"
+        )
+
+        buildConfigField("String", "STORE_BASE_URL", "\"${escapeBuildConfigString(storeBaseUrl)}\"")
+        buildConfigField("String", "FIRESTORE_DATABASE_ID", "\"${escapeBuildConfigString(fbDatabaseId)}\"")
+        buildConfigField("String", "FIREBASE_PROJECT_ID", "\"${escapeBuildConfigString(fbProjectId)}\"")
+        buildConfigField("String", "FIREBASE_APP_ID", "\"${escapeBuildConfigString(fbAppId)}\"")
+        buildConfigField("String", "FIREBASE_API_KEY", "\"${escapeBuildConfigString(fbApiKey)}\"")
+        buildConfigField("String", "FIREBASE_STORAGE_BUCKET", "\"${escapeBuildConfigString(fbStorageBucket)}\"")
+        buildConfigField("String", "FIREBASE_MESSAGING_SENDER_ID", "\"${escapeBuildConfigString(fbSenderId)}\"")
     }
 
     signingConfigs {
