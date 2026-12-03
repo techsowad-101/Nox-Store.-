@@ -49,17 +49,35 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
+        val gsFile = file("google-services.json")
+        @Suppress("UNCHECKED_CAST")
+        val gsProjectId: String = if (gsFile.exists()) {
+            try {
+                val parsed = JsonSlurper().parse(gsFile) as? Map<String, Any?>
+                val projInfo = parsed?.get("project_info") as? Map<String, Any?>
+                projInfo?.get("project_id")?.toString()?.trim().orEmpty()
+            } catch (_: Exception) {
+                ""
+            }
+        } else {
+            ""
+        }
+
         val storeBaseUrl = System.getenv("NOX_STORE_BASE_URL")?.trim() ?: ""
         val fbProjectId = resolveFirebaseSetting("NOX_FIREBASE_PROJECT_ID", "projectId")
         val fbAppId = resolveFirebaseSetting("NOX_FIREBASE_APP_ID", "appId")
         val fbApiKey = resolveFirebaseSetting("NOX_FIREBASE_API_KEY", "apiKey")
         val fbStorageBucket = resolveFirebaseSetting("NOX_FIREBASE_STORAGE_BUCKET", "storageBucket")
         val fbSenderId = resolveFirebaseSetting("NOX_FIREBASE_MESSAGING_SENDER_ID", "messagingSenderId")
-        val fbDatabaseId = resolveFirebaseSetting(
-            "NOX_FIRESTORE_DATABASE_ID",
-            "firestoreDatabaseId",
-            "ai-studio-85c5474c-2ec5-4f3c-84ec-53fae900b56c"
-        )
+        val fbDatabaseId = if (gsProjectId.isNotEmpty() && gsProjectId != fbProjectId) {
+            System.getenv("NOX_FIRESTORE_DATABASE_ID")?.trim()?.takeIf { it.isNotEmpty() } ?: "(default)"
+        } else {
+            resolveFirebaseSetting(
+                "NOX_FIRESTORE_DATABASE_ID",
+                "firestoreDatabaseId",
+                "ai-studio-85c5474c-2ec5-4f3c-84ec-53fae900b56c"
+            )
+        }
 
         buildConfigField("String", "STORE_BASE_URL", "\"${escapeBuildConfigString(storeBaseUrl)}\"")
         buildConfigField("String", "FIRESTORE_DATABASE_ID", "\"${escapeBuildConfigString(fbDatabaseId)}\"")
@@ -84,7 +102,6 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix = ".debug"
             isDebuggable = true
         }
         release {

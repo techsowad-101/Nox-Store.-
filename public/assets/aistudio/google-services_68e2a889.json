@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1047816844378",
+    "project_id": "nox-store-439d1",
+    "storage_bucket": "nox-store-439d1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1047816844378:android:4c721ee03c64b837e79463",
+        "android_client_info": {
+          "package_name": "com.sowad.noxstore"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAFZE5GQ97wunZMPiFkjCBgekReLHCaj1M"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
