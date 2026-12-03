@@ -1,0 +1,82 @@
+name: Build and Release Debug APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-debug-apk:
+    name: Build Debug APK and Publish Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Temurin Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Verify Java environment
+        run: |
+          java -version
+          echo "JAVA_HOME=${JAVA_HOME}"
+          JAVA_VER_LINE=$(java -version 2>&1 | head -n 1)
+          JAVA_MAJOR=$(echo "$JAVA_VER_LINE" | sed -n 's/.*"\([0-9][0-9]*\)\..*/\1/p')
+          if [ -z "$JAVA_MAJOR" ]; then
+            JAVA_MAJOR=$(echo "$JAVA_VER_LINE" | sed -n 's/.*"\([0-9][0-9]*\)".*/\1/p')
+          fi
+          if [ -z "$JAVA_MAJOR" ] || ! [[ "$JAVA_MAJOR" =~ ^[0-9]+$ ]]; then
+            echo "::error::Unable to detect active Java major version from: $JAVA_VER_LINE"
+            exit 1
+          fi
+          echo "Detected Java major version: ${JAVA_MAJOR}"
+          if [ "$JAVA_MAJOR" -lt 17 ]; then
+            echo "::error::Java 17 or newer is required, but detected Java ${JAVA_MAJOR}."
+            exit 1
+          fi
+
+      - name: Setup Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Build Debug APK
+        run: gradle -p android-app assembleDebug --no-daemon
+
+      - name: Prepare Debug APK asset
+        run: |
+          APK_SOURCE=$(find android-app/app/build/outputs/apk/debug -maxdepth 1 -type f -name "*.apk" | head -n 1)
+          if [ -z "$APK_SOURCE" ] || [ ! -f "$APK_SOURCE" ]; then
+            echo "::error::Debug APK was not generated under android-app/app/build/outputs/apk/debug."
+            exit 1
+          fi
+          mkdir -p release-assets
+          cp "$APK_SOURCE" release-assets/nox-store-debug.apk
+          ls -lh release-assets/nox-store-debug.apk
+
+      - name: Upload Debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nox-store-debug-apk
+          path: release-assets/nox-store-debug.apk
+          if-no-files-found: error
+
+      - name: Publish Debug APK to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG_NAME="debug-v1.0.0-run-${{ github.run_number }}.${{ github.run_attempt }}"
+          gh release create "$TAG_NAME" \
+            release-assets/nox-store-debug.apk \
+            --target "${{ github.sha }}" \
+            --title "NOX STORE Debug APK (Build #${{ github.run_number }})" \
+            --notes "Automated debug APK build for NOX STORE (AGP 8.9.1 / Gradle 8.11.1) from commit ${{ github.sha }}." \
+            --prerelease
