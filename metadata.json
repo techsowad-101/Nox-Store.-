@@ -1,0 +1,6 @@
+{
+  "name": "NOX STORE",
+  "description": "Discover. Download. Experience. Premium Android Application Marketplace.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

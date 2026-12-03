@@ -1,0 +1,3 @@
+-keepattributes *Annotation*
+-keep class com.sowad.noxstore.data.model.** { *; }
+-dontwarn com.google.firebase.**

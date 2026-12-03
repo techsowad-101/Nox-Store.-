@@ -1,0 +1,252 @@
+{
+  "entities": {
+    "AppListing": {
+      "title": "AppListing",
+      "description": "Published Android application listing in NOX STORE",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "packageName": { "type": "string", "minLength": 5, "maxLength": 140, "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$" },
+        "developerName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "summary": { "type": "string", "minLength": 4, "maxLength": 160 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 4000 },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Games",
+            "Entertainment",
+            "Productivity",
+            "AI Tools",
+            "Education",
+            "Utilities",
+            "Personalization",
+            "Social",
+            "Tools"
+          ]
+        },
+        "iconAssetUrl": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "screenshotUrls": { "type": "array", "description": "Up to 8 screenshot URLs" },
+        "latestVersionName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "latestVersionCode": { "type": "integer" },
+        "apkFileId": { "type": "string", "minLength": 8, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "apkFileName": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "apkSizeBytes": { "type": "integer" },
+        "apkSha256": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "whatsNew": { "type": "string", "maxLength": 2000 },
+        "featured": { "type": "boolean" },
+        "recommended": { "type": "boolean" },
+        "popularScore": { "type": "number" },
+        "downloadCount": { "type": "integer" },
+        "ratingAvg": { "type": "number" },
+        "ratingCount": { "type": "integer" },
+        "status": { "type": "string", "enum": ["published", "archived"] },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "name",
+        "packageName",
+        "developerName",
+        "summary",
+        "description",
+        "category",
+        "iconAssetUrl",
+        "screenshotUrls",
+        "latestVersionName",
+        "latestVersionCode",
+        "apkFileId",
+        "apkFileName",
+        "apkSizeBytes",
+        "apkSha256",
+        "whatsNew",
+        "featured",
+        "recommended",
+        "popularScore",
+        "downloadCount",
+        "ratingAvg",
+        "ratingCount",
+        "status",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AppVersion": {
+      "title": "AppVersion",
+      "description": "Immutable release history entry for an application APK",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "appId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "packageName": { "type": "string", "minLength": 5, "maxLength": 140 },
+        "versionName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "versionCode": { "type": "integer" },
+        "apkFileId": { "type": "string", "minLength": 8, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "apkFileName": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "apkSizeBytes": { "type": "integer" },
+        "apkSha256": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "changelog": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["published", "archived"] },
+        "publishedByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "appId",
+        "packageName",
+        "versionName",
+        "versionCode",
+        "apkFileId",
+        "apkFileName",
+        "apkSizeBytes",
+        "apkSha256",
+        "changelog",
+        "status",
+        "publishedByUid",
+        "createdAt"
+      ]
+    },
+    "AppReview": {
+      "title": "AppReview",
+      "description": "User rating and review on an application",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "appId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "rating": { "type": "integer" },
+        "comment": { "type": "string", "minLength": 2, "maxLength": 1000 },
+        "visible": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "appId",
+        "authorUid",
+        "authorName",
+        "rating",
+        "comment",
+        "visible",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPublicInfo": {
+      "title": "UserPublicInfo",
+      "description": "Non-PII user display name and avatar",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "updatedAt"]
+    },
+    "UserPrivateProfile": {
+      "title": "UserPrivateProfile",
+      "description": "Private user account metadata isolated from public reads",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "preferredTheme": { "type": "string", "enum": ["dark", "light"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "preferredTheme", "createdAt", "updatedAt"]
+    },
+    "InstalledAppRecord": {
+      "title": "InstalledAppRecord",
+      "description": "Tracks user installed APK package and version code for update detection",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "appId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "packageName": { "type": "string", "minLength": 5, "maxLength": 140 },
+        "appName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "installedVersionName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "installedVersionCode": { "type": "integer" },
+        "verifiedSha256": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "installedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "appId",
+        "packageName",
+        "appName",
+        "installedVersionName",
+        "installedVersionCode",
+        "verifiedSha256",
+        "installedAt",
+        "updatedAt"
+      ]
+    },
+    "DownloadEvent": {
+      "title": "DownloadEvent",
+      "description": "Verified APK download record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128 },
+        "appId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "packageName": { "type": "string", "minLength": 5, "maxLength": 140 },
+        "versionCode": { "type": "integer" },
+        "sha256Verified": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "appId", "packageName", "versionCode", "sha256Verified", "createdAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Trusted admin role assignment document",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "grantedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "grantedBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/apps/{appId}": {
+      "schema": { "$ref": "#/entities/AppListing" },
+      "description": "Published NOX STORE application catalog documents"
+    },
+    "/apps/{appId}/versions/{versionId}": {
+      "schema": { "$ref": "#/entities/AppVersion" },
+      "description": "Version release history and APK checksums for an application"
+    },
+    "/apps/{appId}/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/AppReview" },
+      "description": "Verified user ratings and reviews for an application"
+    },
+    "/users/{userId}/public/info": {
+      "schema": { "$ref": "#/entities/UserPublicInfo" },
+      "description": "Non-PII public profile summary for a user"
+    },
+    "/users/{userId}/private/profile": {
+      "schema": { "$ref": "#/entities/UserPrivateProfile" },
+      "description": "Private PII user profile restricted strictly to the owner"
+    },
+    "/users/{userId}/installedApps/{installId}": {
+      "schema": { "$ref": "#/entities/InstalledAppRecord" },
+      "description": "Per-user installed APK versions for update detection"
+    },
+    "/downloads/{downloadId}": {
+      "schema": { "$ref": "#/entities/DownloadEvent" },
+      "description": "Verified APK download telemetry events"
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Protected server-trusted administrator role records"
+    }
+  }
+}

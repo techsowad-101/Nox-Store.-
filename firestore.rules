@@ -1,0 +1,412 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Primitive Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isVerifiedAdminEmail() {
+      return isVerifiedUser() && request.auth.token.email == 'shahidulislamsi1982@gmail.com';
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'shahidulislamsi1982@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidCategory(cat) {
+      return cat in [
+        'Games',
+        'Entertainment',
+        'Productivity',
+        'AI Tools',
+        'Education',
+        'Utilities',
+        'Personalization',
+        'Social',
+        'Tools'
+      ];
+    }
+
+    function isValidAppListing(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'packageName', 'developerName', 'summary', 'description',
+          'category', 'iconAssetUrl', 'screenshotUrls', 'latestVersionName',
+          'latestVersionCode', 'apkFileId', 'apkFileName', 'apkSizeBytes',
+          'apkSha256', 'whatsNew', 'featured', 'recommended', 'popularScore',
+          'downloadCount', 'ratingAvg', 'ratingCount', 'status', 'ownerUid',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'packageName', 'developerName', 'summary', 'description',
+          'category', 'iconAssetUrl', 'screenshotUrls', 'latestVersionName',
+          'latestVersionCode', 'apkFileId', 'apkFileName', 'apkSizeBytes',
+          'apkSha256', 'whatsNew', 'featured', 'recommended', 'popularScore',
+          'downloadCount', 'ratingAvg', 'ratingCount', 'status', 'ownerUid',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 80
+        && data.packageName is string && data.packageName.size() >= 5 && data.packageName.size() <= 140
+        && data.packageName.matches('^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$')
+        && data.developerName is string && data.developerName.size() >= 2 && data.developerName.size() <= 60
+        && data.summary is string && data.summary.size() >= 4 && data.summary.size() <= 160
+        && data.description is string && data.description.size() >= 10 && data.description.size() <= 4000
+        && isValidCategory(data.category)
+        && data.iconAssetUrl is string && data.iconAssetUrl.size() >= 1 && data.iconAssetUrl.size() <= 512
+        && data.screenshotUrls is list && data.screenshotUrls.size() <= 8
+        && (data.screenshotUrls.size() == 0 || (data.screenshotUrls[0] is string && data.screenshotUrls[0].size() <= 512))
+        && data.latestVersionName is string && data.latestVersionName.size() >= 1 && data.latestVersionName.size() <= 40
+        && data.latestVersionCode is int && data.latestVersionCode >= 1 && data.latestVersionCode <= 999999999
+        && isValidId(data.apkFileId)
+        && data.apkFileName is string && data.apkFileName.size() >= 5 && data.apkFileName.size() <= 160
+        && data.apkSizeBytes is int && data.apkSizeBytes >= 1 && data.apkSizeBytes <= 2147483648
+        && data.apkSha256 is string && data.apkSha256.size() == 64 && data.apkSha256.matches('^[a-f0-9]{64}$')
+        && data.whatsNew is string && data.whatsNew.size() <= 2000
+        && data.featured is bool
+        && data.recommended is bool
+        && (data.popularScore is int || data.popularScore is float) && data.popularScore >= 0
+        && data.downloadCount is int && data.downloadCount >= 0
+        && (data.ratingAvg is int || data.ratingAvg is float) && data.ratingAvg >= 0 && data.ratingAvg <= 5
+        && data.ratingCount is int && data.ratingCount >= 0
+        && data.status in ['published', 'archived']
+        && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAppVersion(data) {
+      return data.keys().hasAll([
+          'id', 'appId', 'packageName', 'versionName', 'versionCode',
+          'apkFileId', 'apkFileName', 'apkSizeBytes', 'apkSha256',
+          'changelog', 'status', 'publishedByUid', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'appId', 'packageName', 'versionName', 'versionCode',
+          'apkFileId', 'apkFileName', 'apkSizeBytes', 'apkSha256',
+          'changelog', 'status', 'publishedByUid', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.appId)
+        && data.packageName is string && data.packageName.size() >= 5 && data.packageName.size() <= 140
+        && data.versionName is string && data.versionName.size() >= 1 && data.versionName.size() <= 40
+        && data.versionCode is int && data.versionCode >= 1
+        && isValidId(data.apkFileId)
+        && data.apkFileName is string && data.apkFileName.size() >= 5 && data.apkFileName.size() <= 160
+        && data.apkSizeBytes is int && data.apkSizeBytes >= 1 && data.apkSizeBytes <= 2147483648
+        && data.apkSha256 is string && data.apkSha256.size() == 64 && data.apkSha256.matches('^[a-f0-9]{64}$')
+        && data.changelog is string && data.changelog.size() <= 2000
+        && data.status in ['published', 'archived']
+        && data.publishedByUid is string && data.publishedByUid.size() >= 1 && data.publishedByUid.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll([
+          'id', 'appId', 'authorUid', 'authorName', 'rating',
+          'comment', 'visible', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'appId', 'authorUid', 'authorName', 'rating',
+          'comment', 'visible', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.appId)
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.rating is int && data.rating >= 1 && data.rating <= 5
+        && data.comment is string && data.comment.size() >= 2 && data.comment.size() <= 1000
+        && data.visible is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPublic(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivate(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'preferredTheme', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'preferredTheme', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 180
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.preferredTheme in ['dark', 'light']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInstalledApp(data) {
+      return data.keys().hasAll([
+          'userId', 'appId', 'packageName', 'appName', 'installedVersionName',
+          'installedVersionCode', 'verifiedSha256', 'installedAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'appId', 'packageName', 'appName', 'installedVersionName',
+          'installedVersionCode', 'verifiedSha256', 'installedAt', 'updatedAt'
+        ])
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && isValidId(data.appId)
+        && data.packageName is string && data.packageName.size() >= 5 && data.packageName.size() <= 140
+        && data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 80
+        && data.installedVersionName is string && data.installedVersionName.size() >= 1 && data.installedVersionName.size() <= 40
+        && data.installedVersionCode is int && data.installedVersionCode >= 1
+        && data.verifiedSha256 is string && data.verifiedSha256.size() == 64 && data.verifiedSha256.matches('^[a-f0-9]{64}$')
+        && data.installedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDownloadEvent(data) {
+      return data.keys().hasAll([
+          'id', 'userId', 'appId', 'packageName', 'versionCode', 'sha256Verified', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'appId', 'packageName', 'versionCode', 'sha256Verified', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && isValidId(data.appId)
+        && data.packageName is string && data.packageName.size() >= 5 && data.packageName.size() <= 140
+        && data.versionCode is int && data.versionCode >= 1
+        && data.sha256Verified is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAdminRole(data) {
+      return data.keys().hasAll(['uid', 'grantedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'grantedBy', 'createdAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.grantedBy is string && data.grantedBy.size() >= 1 && data.grantedBy.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    // 3. Apps Catalog Collection
+    match /apps/{appId} {
+      allow get: if isValidId(appId) && (existing().status == 'published' || isAdmin());
+      allow list: if existing().status == 'published' || isVerifiedAdminEmail();
+      allow create: if isAdmin()
+        && isValidId(appId)
+        && isValidAppListing(incoming())
+        && incoming().id == appId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(appId) && isValidAppListing(incoming()) && (
+        (
+          isAdmin()
+          && incoming().id == existing().id
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'summary', 'description', 'category', 'iconAssetUrl',
+            'screenshotUrls', 'latestVersionName', 'latestVersionCode',
+            'apkFileId', 'apkFileName', 'apkSizeBytes', 'apkSha256',
+            'whatsNew', 'featured', 'recommended', 'popularScore',
+            'downloadCount', 'ratingAvg', 'ratingCount', 'status', 'updatedAt'
+          ])
+        ) || (
+          isVerifiedUser()
+          && existing().status == 'published'
+          && incoming().id == existing().id
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().downloadCount == existing().downloadCount + 1
+          && incoming().popularScore >= existing().popularScore
+          && incoming().popularScore <= existing().popularScore + 5
+          && incoming().diff(existing()).affectedKeys().hasOnly(['downloadCount', 'popularScore', 'updatedAt'])
+        ) || (
+          isVerifiedUser()
+          && existing().status == 'published'
+          && incoming().id == existing().id
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().ratingCount >= existing().ratingCount - 1
+          && incoming().ratingCount <= existing().ratingCount + 1
+          && incoming().diff(existing()).affectedKeys().hasOnly(['ratingAvg', 'ratingCount', 'updatedAt'])
+        )
+      );
+      allow delete: if isAdmin() && isValidId(appId);
+
+      // Version History Subcollection
+      match /versions/{versionId} {
+        allow get: if isValidId(appId) && isValidId(versionId)
+          && (existing().status == 'published' || isAdmin());
+        allow list: if existing().status == 'published' || isVerifiedAdminEmail();
+        allow create: if isAdmin()
+          && isValidId(appId)
+          && isValidId(versionId)
+          && isValidAppVersion(incoming())
+          && incoming().id == versionId
+          && incoming().appId == appId
+          && incoming().publishedByUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/apps/$(appId));
+        allow update: if isAdmin()
+          && isValidId(appId)
+          && isValidId(versionId)
+          && isValidAppVersion(incoming())
+          && incoming().id == existing().id
+          && incoming().appId == existing().appId
+          && incoming().publishedByUid == existing().publishedByUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'changelog']);
+        allow delete: if isAdmin() && isValidId(appId) && isValidId(versionId);
+      }
+
+      // Reviews Subcollection
+      match /reviews/{reviewId} {
+        allow get: if isValidId(appId) && isValidId(reviewId)
+          && (existing().visible == true || isAdmin());
+        allow list: if existing().visible == true || isVerifiedAdminEmail();
+        allow create: if isVerifiedUser()
+          && isValidId(appId)
+          && isValidId(reviewId)
+          && isValidReview(incoming())
+          && incoming().id == reviewId
+          && incoming().appId == appId
+          && incoming().authorUid == request.auth.uid
+          && incoming().visible == true
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/apps/$(appId));
+        allow update: if isVerifiedUser()
+          && isValidId(appId)
+          && isValidId(reviewId)
+          && isValidReview(incoming())
+          && (isAdmin() || (
+            existing().authorUid == request.auth.uid
+            && incoming().id == existing().id
+            && incoming().appId == existing().appId
+            && incoming().authorUid == existing().authorUid
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'comment', 'authorName', 'updatedAt'])
+          ));
+        allow delete: if isValidId(appId) && isValidId(reviewId)
+          && (isAdmin() || (isVerifiedUser() && existing().authorUid == request.auth.uid));
+      }
+    }
+
+    // 4. Users (Split PII Isolation)
+    match /users/{userId} {
+      match /public/info {
+        allow get: if isValidId(userId) && isSignedIn();
+        allow list: if false;
+        allow create: if isOwner(userId)
+          && isValidUserPublic(incoming())
+          && incoming().uid == userId
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidUserPublic(incoming())
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']);
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+
+      match /private/profile {
+        allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow list: if false;
+        allow create: if isOwner(userId)
+          && isValidUserPrivate(incoming())
+          && incoming().uid == userId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidUserPrivate(incoming())
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'preferredTheme', 'email', 'updatedAt']);
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+
+      match /installedApps/{installId} {
+        allow get: if isValidId(userId) && isValidId(installId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(installId)
+          && isValidInstalledApp(incoming())
+          && incoming().userId == userId
+          && incoming().installedAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/apps/$(incoming().appId));
+        allow update: if isOwner(userId)
+          && isValidId(installId)
+          && isValidInstalledApp(incoming())
+          && incoming().userId == existing().userId
+          && incoming().appId == existing().appId
+          && incoming().packageName == existing().packageName
+          && incoming().installedAt == existing().installedAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'appName', 'installedVersionName', 'installedVersionCode', 'verifiedSha256', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(installId);
+      }
+    }
+
+    // 5. Downloads Telemetry
+    match /downloads/{downloadId} {
+      allow get: if isValidId(downloadId) && isVerifiedUser()
+        && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (existing().userId == request.auth.uid || isVerifiedAdminEmail());
+      allow create: if isVerifiedUser()
+        && isValidId(downloadId)
+        && isValidDownloadEvent(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/apps/$(incoming().appId));
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(downloadId);
+    }
+
+    // 6. Admins Role Registry
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isVerifiedAdminEmail();
+      allow create: if isAdmin()
+        && isValidId(uid)
+        && isValidAdminRole(incoming())
+        && incoming().uid == uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+  }
+}
